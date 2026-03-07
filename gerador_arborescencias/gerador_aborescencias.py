@@ -1,6 +1,6 @@
 # Programa que gera arborescências dada uma topologia
 # Autor: Leon Okida
-# Última  modificação: 03/03/2026
+# Última  modificação: 07/03/2026
 
 import networkx as nx
 import copy
@@ -82,15 +82,22 @@ def _computa_arborescencias_r(r: str | int, c: int, grafo: nx.Graph) -> list[nx.
     
     return arborescencias
 
-def gera_arborescencias(grafo: nx.Graph) -> dict[str | int, list[nx.DiGraph]]:
+def gera_arborescencias(grafo: nx.Graph, raiz: str | int = None) -> dict[str | int, list[nx.DiGraph]]:
     # Calcula o número de arborescências que podem ser geradas
     c = nx.edge_connectivity(grafo)
     print(f"A conectividade de aresta do grafo é: {c}")
 
     arborescencias = dict()
 
-    # Itera sobre cada vértice r
-    for r in grafo.nodes:
+    # Se raiz é indefinida, gera arborescências para a topologia inteira;
+    # Senão, gera apenas para a raiz desejada
+    if raiz is not None:
+        raizes = [raiz]
+    else:
+        raizes = grafo.nodes
+
+    # Itera sobre raizes selecionadas para processamento
+    for r in raizes:
         # Gera c arborescências enraizadas em r
         arborescencias_r = _computa_arborescencias_r(
             r=r, 
