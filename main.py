@@ -88,6 +88,17 @@ def main():
                 st.error(f"Erro ao calcular rotas: {e}")
     else:
         st.info("Aguardando upload do arquivo de topologia para iniciar.")
+    
+    with st.expander("Sobre"):
+        st.markdown("""
+## Sobre a ferramenta
+* Esta é uma ferramenta interativa para o cálculo e visualização de rotas em grafos utilizando **arborescências**.  
+* O código-fonte e a documentação da ferramenta estão disponíveis [aqui](https://github.com/leonokida/gerador_arborescencias).
+## Autores
+* Leon Okida | [laogoncalves@inf.ufpr.br](mailto:laogoncalves@inf.ufpr.br)
+* André Vignatti | [vignatti@inf.ufpr.br](mailto:vignatti@inf.ufpr.br)
+* Elias P. Duarte Jr. | [elias@inf.ufpr.br](mailto:elias@inf.ufpr.br)
+        """)
 
 def exibir_grafo(G, rotas, origem, destino, cores):
     """Renderiza o grafo não-direcionado com cores nomeadas nas rotas"""
