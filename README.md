@@ -1,22 +1,64 @@
 # Gerador de Arborescências
 ## Autores: Leon Okida, Elias P. Duarte Jr. e André Vignatti
 
+Este projeto provê uma ferramenta interativa para o cálculo e visualização de rotas em grafos utilizando **arborescências disjuntas em arestas**.
+
 ## Sobre a Ferramenta
-A ferramenta consiste em um programa que, dado um grafo com conectividade de aresta igual a `c`, o decompõe em `c` arborescências disjuntas em arestas enraizadas em um mesmo vértice.  
-No contexto de roteamento tolerante a falhas, as arborescências enraizadas em um vértice `r` definem caminhos disjuntos de outros vértices para `r`.
+* A ferramenta consiste em um programa que recebe um grafo, representando uma topologia, e dois vértices que representam a origem e o destino de um pacote.
+* A partir da conectividade de aresta $\lambda$ do grafo, o programa decompõe a topologia em $\lambda$ arborescências enraizadas no vértice de destino.
+* Essas arborescências são utilizadas para computar $\lambda$ rotas distintas entre a origem e o destino.
+* Por fim, a ferramenta exibe graficamente as rotas sobre a topologia.
 
 ## Arquitetura da Ferramenta
-A ferramenta possui o arquivo `gerador_arborescencias/main.py`, que possui a função `gera_arborescencias`. Essa função recebe um objeto do tipo `nx.Graph`, representando um grafo com conectividade de aresta igual a `c`, e retorna um dicionário do tipo `dict` contendo `c` arborescências para cada um dos vértices do grafo.  
+A ferramenta é dividida em dois componentes principais:
+
+1.  **Gerador de arborescências (`gerador_arborescencias/`):** Contém a lógica que recebe um `nx.Graph` e retorna as arborescências calculadas para o destino selecionado.
+2.  **Interface Visual (`main.py`):** Gerencia o upload de arquivos, a seleção de origem e destino via barra lateral e a visualização do grafo com as rotas usando a biblioteca `Pyvis`.
 
 ## Instalação
-A ferramenta utiliza a linguagem de programação Python 3, sendo a versão `3.10` utilizada na máquina do autor.  
-O projeto depende da biblioteca [`NetworkX`](https://networkx.org/en/), que pode ser instalada com o comando:  
+A ferramenta requer Python 3.10+. Para configurar o ambiente, instale as dependências necessárias:
+
 ```bash
+# Clone o repositório
+$ git clone https://github.com/leonokida/gerador_arborescencias.git
+$ cd gerador_arborescencias
+
+# Instale as dependências
 $ pip install -r requirements.txt
 ```
 
-## Execução de exemplo
-O exemplo que mostra o roteamento tolerante a falhas com arborescências de um pacote com origem em Curitiba e destino em Salvador, com uma falha no roteador de Campo Grande, está no arquivo `exemplo_1.py`. Ele pode ser executado com o seguinte comando:
+As dependências principais são as bibliotecas `networkx`, `streamlit` e `pyvis`.
+
+## Execução
+### Acessando a ferramenta
+A ferramenta está disponível no site [roteamentocomarborescencias.streamlit.app](https://roteamentocomarborescencias.streamlit.app/).  
+Alternativamente, para executar a ferramenta localmente, instale-a e execute o comando:
 ```bash
-$ python3 exemplo_1.py
+$ streamlit run main.py
+```
+A ferramenta estará disponível em `http://localhost:8501/`.
+### Fluxo de uso
+1. Na aba lateral, carregue o arquivo com a topologia da rede, no formato de lista de arestas.
+2. Selecione a **origem** e o **destino**.
+3. Clique em **"Computar Rotas"**.
+4. A ferramenta exibirá as rotas computadas e a visualização gráfica delas sobre a topologia completa.
+
+## Formato do arquivo de entrada
+O arquivo deve ser um texto simples no formato de [lista de arestas](https://networkx.org/documentation/stable/reference/readwrite/edgelist.html), onde cada linha representa uma aresta da topologia:
+```txt
+s a
+s f
+
+f g
+
+a b
+a c
+a e
+
+c d
+
+b t
+e t
+d t
+g t
 ```

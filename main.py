@@ -16,7 +16,7 @@ def main():
     st.sidebar.header("Configuração")
 
     # Carrega arquivo
-    arquivo_upload = st.sidebar.file_uploader("Carregue o arquivo da topologia", type=['txt'])
+    arquivo_upload = st.sidebar.file_uploader("Carregar arquivo da topologia", type=['txt'])
     if arquivo_upload is not None:
         try:
             linhas = arquivo_upload.getvalue().decode("utf-8").splitlines()
@@ -28,7 +28,7 @@ def main():
             return
 
         # Seleciona origem e destino da rota
-        st.sidebar.subheader("Seleção de Origem e Destino da Rota")
+        st.sidebar.subheader("Selecionar origem e destino da rota")
         origem = st.sidebar.selectbox("Origem:", roteadores, index=0)
         destino = st.sidebar.selectbox("Destino:", roteadores, index=min(1, len(roteadores)-1))
 
@@ -50,7 +50,21 @@ def main():
                 }
 
                 numero_arborescencias = nx.edge_connectivity(grafo)
-                st.subheader(f"Resultados: {origem} ➝ {destino}")
+
+                st.markdown(f"""
+                    <div style="display: flex; align-items: center; gap: 20px; margin-bottom: 20px;">
+                        <h3 style="margin: 0;">Resultados da Rota:</h3>
+                        <div style="display: flex; align-items: center; gap: 8px;">
+                            <span style="height: 15px; width: 15px; background-color: darkblue; border-radius: 50%; display: inline-block;"></span>
+                            <span style="font-weight: bold;">Origem: {origem}</span>
+                        </div>
+                        <span style="font-size: 20px;">➝</span>
+                        <div style="display: flex; align-items: center; gap: 8px;">
+                            <span style="height: 15px; width: 15px; background-color: orange; border-radius: 50%; display: inline-block;"></span>
+                            <span style="font-weight: bold;">Destino: {destino}</span>
+                        </div>
+                    </div>
+                """, unsafe_allow_html=True)
                 
                 todas_as_rotas = []
                 cols = st.columns(numero_arborescencias)
