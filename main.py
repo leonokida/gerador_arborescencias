@@ -2,66 +2,113 @@
 # Autor: Leon Okida
 # Última  modificação: 07/03/2026
 
+import streamlit as st
 import networkx as nx
-import os
-import sys
+import streamlit.components.v1 as components
+from pyvis.network import Network
 
 from gerador_arborescencias.gerador_aborescencias import gera_arborescencias
 
 def main():
-    # 1. Verifica se o caminho do arquivo foi passado via linha de comando
-    if len(sys.argv) < 2:
-        print("Erro: Você deve passar o caminho do arquivo de topologia.")
-        print("Exemplo: python main.py ./topologias/rnp.txt")
-        return
+    st.set_page_config(page_title="Gerador de Arborescências", layout="wide")
+    
+    st.title("Visualização de Roteamento com Arborescências")
+    st.sidebar.header("Configuração")
 
-    caminho_arquivo = sys.argv[1]
+    # Carrega arquivo
+    arquivo_upload = st.sidebar.file_uploader("Carregue o arquivo da topologia", type=['txt'])
+    if arquivo_upload is not None:
+        try:
+            linhas = arquivo_upload.getvalue().decode("utf-8").splitlines()
+            grafo = nx.parse_edgelist(linhas)
+            nx.set_edge_attributes(grafo, 1, "capacity")
+            roteadores = sorted(list(grafo.nodes()))
+        except Exception as e:
+            st.error(f"Erro ao ler o arquivo: {e}")
+            return
 
-    if not os.path.exists(caminho_arquivo):
-        print(f"Erro: Arquivo '{caminho_arquivo}' não encontrado.")
-        return
+        # Seleciona origem e destino da rota
+        st.sidebar.subheader("Seleção de Origem e Destino da Rota")
+        origem = st.sidebar.selectbox("Origem:", roteadores, index=0)
+        destino = st.sidebar.selectbox("Destino:", roteadores, index=min(1, len(roteadores)-1))
 
-    # 2. Carrega o grafo do arquivo fornecido
-    try:
-        grafo = nx.read_edgelist(caminho_arquivo)
-        nx.set_edge_attributes(grafo, 1, "capacity")
-    except Exception as e:
-        print(f"Erro ao ler o arquivo: {e}")
-        return
+        # Computa rotas com arborescências
+        if st.sidebar.button("Computar Rotas"):
+            with st.spinner("Computando rotas com arborescências..."):
+                arborescencias = gera_arborescencias(grafo, destino)
 
-    # 3. Exibe os nós disponíveis e recebe input do usuário
-    roteadores = sorted(list(grafo.nodes()))
-    print("--- Roteadores disponíveis na topologia ---")
-    print("\n".join(roteadores))
-    print("-" * 40)
+            try:
+                cores_nomes = [
+                    'blue', 'red', 'gold', 'green', 
+                    'purple', 'maroon', 'turquoise', 'orange'
+                ]
+                
+                cores_pt = {
+                    'blue': 'Azul', 'red': 'Vermelho', 'gold': 'Amarelo', 
+                    'green': 'Verde', 'purple': 'Roxo', 'maroon': 'Bordô', 
+                    'turquoise': 'Turquesa', 'orange': 'Laranja'
+                }
 
-    origem = input("\nDigite o roteador de ORIGEM: ").strip()
-    destino = input("Digite o roteador de DESTINO: ").strip()
+                numero_arborescencias = nx.edge_connectivity(grafo)
+                st.subheader(f"Resultados: {origem} ➝ {destino}")
+                
+                todas_as_rotas = []
+                cols = st.columns(numero_arborescencias)
+                
+                for i in range(numero_arborescencias):
+                    rota = nx.shortest_path(G=arborescencias[destino][i], source=origem, target=destino)
+                    todas_as_rotas.append(rota)
+                    
+                    cor_atual = cores_nomes[i % len(cores_nomes)]
+                    
+                    with cols[i]:
+                        st.markdown(f"**Rota #{i + 1}**")
+                        st.markdown(f"<span style='color:{cor_atual}; font-weight:bold;'>{cores_pt[cor_atual]}</span>", unsafe_allow_html=True)
+                        st.caption(" ➝ ".join(rota))
 
-    # Validação básica dos inputs
-    if origem not in grafo or destino not in grafo:
-        print("Erro: Origem ou destino não existem na topologia.")
-        return
+                st.markdown("---")
+                # Passa as rotas e a lista de nomes de cores para a função de desenho
+                exibir_grafo(grafo, todas_as_rotas, origem, destino, cores_nomes)
 
-    # 4. Gera arborescências
-    print("\nComputando rotas com arborescências... aguarde.")
-    arborescencias = gera_arborescencias(grafo, destino)
+            except Exception as e:
+                st.error(f"Erro ao calcular rotas: {e}")
+    else:
+        st.info("Aguardando upload do arquivo de topologia para iniciar.")
 
-    # 5. Calcula e exibe as rotas
-    try:
-        numero_arborescencias = nx.edge_connectivity(grafo)
+def exibir_grafo(G, rotas, origem, destino, cores):
+    """Renderiza o grafo não-direcionado com cores nomeadas nas rotas"""
+    net = Network(height="600px", width="100%", bgcolor="#ffffff", font_color="black", directed=False)
+    
+    for node in G.nodes():
+        cor_no = "lightblue"
+        tamanho = 20
+        if node == origem: cor_no = "darkblue"; tamanho = 25
+        if node == destino: cor_no = "orange"; tamanho = 25
+        net.add_node(node, label=str(node), color=cor_no, size=tamanho)
+
+    # Mapeamento de arestas (frozenset para ignorar direção)
+    arestas_coloridas = {}
+    for idx, rota in enumerate(rotas):
+        cor_rota = cores[idx % len(cores)]
+        for u, v in zip(rota, rota[1:]):
+            chave_aresta = frozenset([u, v])
+            arestas_coloridas[chave_aresta] = cor_rota
+
+    for u, v in G.edges():
+        chave_atual = frozenset([u, v])
         
-        print("\n" + "*"*60)
-        print(f"* Rotas geradas de '{origem}' para '{destino}':")
-        
-        for i in range(numero_arborescencias):
-            # Acessa a i-ésima arborescência enraizada no destino
-            rota = nx.shortest_path(G=arborescencias[destino][i], source=origem, target=destino)
-            print(f"* [Rota #{i}]: {' -> '.join(rota)}")
-            
-        print("*"*60)
-    except Exception as e:
-        print(f"Erro ao calcular rotas: {e}")
+        if chave_atual in arestas_coloridas:
+            cor_aresta = arestas_coloridas[chave_atual]
+            largura = 7
+        else:
+            cor_aresta = "lightgray"
+            largura = 1
+
+        net.add_edge(u, v, color=cor_aresta, width=largura)
+
+    net.save_graph("grafo_temp.html")
+    with open("grafo_temp.html", 'r', encoding='utf-8') as f:
+        components.html(f.read(), height=650)
 
 if __name__ == "__main__":
     main()
